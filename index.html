@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Korrutustabeli seiklus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rõõmus ja julgustav, nagu hea õpetaja; suured sõnad, vähe teksti
+   IDEA: päikeseline aas, kus öökull Uku esitab tehteid nagu mängukaarte
+   PICTURE: suur tehtekaart koos Ukuga; kleebisealbum; 10 × 10 värvikaart
+   COLOUR and TYPE: taevasinine väli, rohuroheline küngas, päikesekollane aktsent, korall vigadele; Baloo 2 + Nunito
+   LAYOUT: päis taevaga, all valge kaart; mängus kaart vasakul ja klaviatuur paremal, kitsal ekraanil üksteise all */
+:root{color-scheme:light dark;--bg:light-dark(#eaf6ff,#0d1530);--sky:light-dark(#2f9be0,#16245a);--sky2:light-dark(#7fcaf7,#2a3c7a);--grass:light-dark(#5cbf4a,#2b6b3c);--grass2:light-dark(#47a838,#1f5530);--sun:#ffc83d;--coral:#ff6b5b;--card:light-dark(#ffffff,#1a2449);--ink:light-dark(#1d2440,#eef2ff);--mut:light-dark(#5d6688,#a9b3d6);--line:light-dark(#dbe6f3,#2c3a6a);--good:#4cb944;--slow:#ffb02e;--learn:light-dark(#8fd3ff,#3d7fb8);--none:light-dark(#e6ebf3,#26305a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,4vw,40px)}h3{font-size:22px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.top{background:linear-gradient(var(--sky),var(--sky2));color:#fff;position:relative;padding:14px max(4vw,14px) 54px}
+.top svg.hills{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:60px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;max-width:1140px;margin:0 auto;position:relative;z-index:1}
+.logo{font-family:"Baloo 2";font-weight:800;font-size:26px;margin-right:auto;display:flex;align-items:center;gap:8px}
+.logo svg{width:40px;height:40px}
+.nav{display:flex;flex-wrap:wrap;gap:6px}
+.nav button,.chip{min-height:44px;padding:6px 16px;border-radius:999px;background:#ffffff26;font-weight:800;color:#fff}
+.nav button[aria-current=true]{background:#fff;color:#1d2440}
+.chip{display:flex;align-items:center;gap:8px;padding-left:6px}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-family:"Baloo 2";font-weight:800;color:#fff;font-size:19px;flex:none}
+main{max-width:1140px;margin:-30px auto 40px;padding:0 max(3vw,12px);position:relative;z-index:2}
+.card{background:var(--card);border-radius:28px;padding:clamp(18px,3vw,36px);box-shadow:0 10px 30px #0d1a4a1f}
+.view{display:none}.view.on{display:block}
+.banner{display:none;background:#fff4d6;color:#6b4a00;border-radius:14px;padding:10px 16px;margin-bottom:14px;font-weight:700}
+.banner.on{display:block}
+.mut{color:var(--mut)}
+.btn{min-height:52px;padding:10px 26px;border-radius:18px;font-weight:800;font-size:19px;background:var(--sky);color:#fff;box-shadow:0 5px 0 #1c6fa8}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #1c6fa8}
+.btn.sun{background:var(--sun);color:#3a2a00;box-shadow:0 5px 0 #d69a10}
+.btn.ghost{background:var(--none);color:var(--ink);box-shadow:0 5px 0 var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+/* profiles */
+.kids{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;margin-top:20px}
+.kid{background:var(--bg);border-radius:24px;padding:20px 14px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;min-height:190px;transition:transform .15s}
+.kid:hover{transform:translateY(-4px)}
+.kid .av{width:84px;height:84px;font-size:44px;box-shadow:0 6px 0 #0002}
+.kid b{font-size:21px;font-family:"Baloo 2"}
+.kid.add{border:3px dashed var(--line);background:none;justify-content:center;color:var(--mut);font-weight:800}
+.form{display:none;margin-top:20px;background:var(--bg);border-radius:24px;padding:20px}
+.form.on{display:block}
+.fl{display:block;font-weight:800;margin-bottom:14px}.fl input{display:block;margin-top:6px;width:min(480px,100%)}
+.setlink{margin-top:28px;text-align:right}
+.form input{font:inherit;font-size:20px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);width:min(320px,100%);min-height:52px}
+.cols{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.cols button{width:44px;height:44px;border-radius:50%;border:4px solid transparent}
+.cols button[aria-pressed=true]{border-color:var(--ink)}
+/* play */
+.setup .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 22px}
+.tabs button{min-width:56px;min-height:56px;border-radius:16px;background:var(--bg);font-family:"Baloo 2";font-weight:800;font-size:24px;border:3px solid var(--line)}
+.tabs button[aria-pressed=true]{background:var(--sun);border-color:#d69a10;color:#3a2a00}
+.tabs .all{padding:0 18px;font-size:19px}
+.prog{height:22px;border-radius:999px;background:var(--none);overflow:hidden;margin:8px 0 4px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--good),#8fdc5a);border-radius:999px;transition:width .6s}
+.setgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:start}
+.game{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:stretch}
+.stage{background:linear-gradient(var(--sky2),var(--bg) 70%);border-radius:24px;padding:18px;display:flex;flex-direction:column;align-items:center;position:relative;min-height:440px}
+.dots{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;width:100%}
+.dots i{width:14px;height:14px;border-radius:50%;background:#ffffff99;border:2px solid #ffffffcc}
+.dots i.ok{background:var(--good);border-color:var(--good)}.dots i.bad{background:var(--coral);border-color:var(--coral)}.dots i.now{border-color:var(--sun);transform:scale(1.25)}
+.streak{position:absolute;top:44px;right:16px;background:var(--sun);color:#3a2a00;border-radius:999px;padding:4px 14px;font-weight:800;font-family:"Baloo 2";font-size:20px}
+.streak[hidden]{display:none}
+.say{margin-top:14px;background:var(--card);border-radius:18px;padding:8px 18px;font-weight:800;font-size:19px;min-height:44px;position:relative;text-align:center}
+.say::after{content:"";position:absolute;left:50%;bottom:-10px;border:10px solid transparent;border-top-color:var(--card);border-bottom:0;margin-left:-10px}
+#owl{width:150px;height:162px;margin-top:6px}
+#owl .body{transform-origin:60px 122px;transform-box:view-box}
+#owl .wl{transform-origin:24px 66px;transform-box:view-box}#owl .wr{transform-origin:96px 66px;transform-box:view-box}
+#owl.happy .body{animation:hop .7s ease}#owl.happy .wl{animation:flapl .35s 2}#owl.happy .wr{animation:flapr .35s 2}
+#owl.sad .body{animation:tilt 1s ease}
+#owl.party .body{animation:spin .9s ease}
+@keyframes hop{30%{transform:translateY(-26px) scale(1.04)}60%{transform:translateY(0) scale(1.05,.95)}}
+@keyframes flapl{50%{transform:rotate(28deg)}}@keyframes flapr{50%{transform:rotate(-28deg)}}
+@keyframes tilt{25%{transform:rotate(-9deg)}60%{transform:rotate(6deg)}}
+@keyframes spin{50%{transform:translateY(-30px) rotate(180deg)}100%{transform:rotate(360deg)}}
+.q{font-family:"Baloo 2";font-weight:800;font-size:clamp(56px,8vw,88px);line-height:1;display:flex;align-items:center;gap:.25em;margin-top:auto;padding-top:10px;white-space:nowrap}
+.q .ans{min-width:1.9em;padding:0 .15em;border-radius:20px;background:var(--card);border:5px solid var(--line);text-align:center;color:var(--sky)}
+.q.ok .ans{border-color:var(--good);color:var(--good);animation:pop .4s}
+.q.bad .ans{border-color:var(--coral);color:var(--coral);animation:shake .4s}
+@keyframes pop{50%{transform:scale(1.15)}}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.fix{min-height:34px;font-weight:800;font-size:22px;color:var(--good);margin-top:8px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pad button{min-height:72px;border-radius:20px;background:var(--bg);font-family:"Baloo 2";font-weight:800;font-size:34px;box-shadow:0 5px 0 var(--line)}
+.pad button:active{transform:translateY(3px);box-shadow:0 2px 0 var(--line)}
+.pad .go{background:var(--good);color:#fff;box-shadow:0 5px 0 #2f8a28;font-size:26px}
+.pad .del{font-size:24px}
+.side{display:flex;flex-direction:column;gap:14px}
+.side .next{width:100%}
+.sum{text-align:center;padding:20px 0}
+.sum .nums{display:flex;justify-content:center;flex-wrap:wrap;gap:14px;margin:22px 0}
+.sum .nums div{background:var(--bg);border-radius:20px;padding:14px 22px;min-width:140px}
+.sum .nums b{display:block;font-family:"Baloo 2";font-size:40px;line-height:1.1}
+/* album */
+.album{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;margin-top:20px}
+.stk{background:var(--bg);border-radius:24px;padding:12px;text-align:center;font-weight:800}
+.stk svg{width:100%;max-width:130px;aspect-ratio:1;display:block;margin:0 auto 4px}
+.stk.lock svg{filter:grayscale(1) brightness(1.6) opacity(.35)}
+.stk.lock span{color:var(--mut)}
+/* modal */
+.modal{position:fixed;inset:0;background:#0d153099;display:none;place-items:center;z-index:50;padding:16px}
+.modal.on{display:grid}
+.modal .card{text-align:center;max-width:420px;width:100%}
+.modal svg{width:220px;height:220px;animation:reveal .9s cubic-bezier(.2,1.6,.4,1)}
+@keyframes reveal{0%{transform:scale(0) rotate(-40deg)}100%{transform:scale(1) rotate(0)}}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
+/* stats */
+.who{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 20px}
+.who button{display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 16px 4px 6px;border-radius:999px;background:var(--bg);font-weight:800;border:3px solid transparent}
+.who button[aria-pressed=true]{border-color:var(--sky)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:24px}
+.figs div{background:var(--bg);border-radius:20px;padding:14px 18px}
+.figs b{display:block;font-family:"Baloo 2";font-size:clamp(28px,4vw,38px);line-height:1.1;white-space:nowrap}
+.sgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:start}
+.heat{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px}
+.heat>*{aspect-ratio:1;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:clamp(10px,1.4vw,14px)}
+.heat .h{background:none;color:var(--mut);font-family:"Baloo 2";font-size:clamp(13px,1.8vw,19px)}
+.heat .c{background:var(--none);color:var(--ink)}
+.heat .c.good{background:var(--good);color:#fff}.heat .c.learn{background:var(--learn);color:#0d2a44}.heat .c.slow{background:var(--slow);color:#3a2a00}.heat .c.err{background:var(--coral);color:#fff}
+.heat button.c:hover,.heat button.c[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:-1px}
+.heat.mini{gap:2px}.heat.mini>*{border-radius:4px;font-size:0}.heat.mini .h{font-size:11px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 0;font-size:14px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px}
+.detail{background:var(--bg);border-radius:16px;padding:12px 16px;min-height:52px;font-size:15px}
+.hard{list-style:none;padding:0;margin:8px 0 22px}
+.hard li{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.hard li b{font-family:"Baloo 2";font-size:22px;min-width:92px;white-space:nowrap}
+.hard li span{margin-left:auto;white-space:nowrap;font-size:15px}
+.days .d{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center;font-size:14px;margin:5px 0}
+.days .bar2{background:var(--none);border-radius:8px;height:26px;position:relative;overflow:hidden}
+.days .bar2 i{position:absolute;inset:0 auto 0 0;background:var(--sky);border-radius:8px}
+.days .bar2 em{position:absolute;left:8px;top:2px;font-style:normal;font-weight:700;white-space:nowrap;color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right;white-space:nowrap}
+.yes{color:var(--good);font-weight:800}.no{color:var(--coral);font-weight:800}
+.filt{gap:10px 18px;font-weight:700;font-size:15px}.filt select{font:inherit;font-size:16px;min-height:44px;padding:4px 8px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);margin-left:4px}
+.chk{display:flex;align-items:center;gap:6px}.chk input{width:22px;height:22px}.btn.sm{min-height:44px;font-size:16px;padding:6px 18px}
+#csvbox{width:100%;height:160px;font:13px/1.4 monospace;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:8px}
+pre,.scroll{overflow-x:auto}
+@media(max-width:820px){.game,.setgrid,.sgrid{grid-template-columns:minmax(0,1fr)}.stage{min-height:360px}#owl{width:110px;height:120px}}
+@media(max-width:600px){table{font-size:13px}.pad button{min-height:60px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#ffc83d"/><path d="M13 13l14 14M27 13L13 27" stroke="#1d2440" stroke-width="5" stroke-linecap="round"/></svg>Korrutustabeli seiklus</div>
+    <nav class="nav" aria-label="Vaated">
+      <button data-go="mangi">Mängi</button>
+      <button data-go="kleebised">Kleebised</button>
+      <button data-go="statistika">Statistika</button>
+    </nav>
+    <button class="chip" id="kidchip" aria-label="Vaheta mängijat"><span class="av" style="background:#ffffff40">?</span><span>Vali mängija</span></button>
+    <button class="chip" id="snd" aria-pressed="true">Heli sees</button>
+  </div>
+  <svg class="hills" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40Q150 0 320 30T640 26T960 22T1200 30V60H0z" fill="var(--grass2)"/><path d="M0 50Q200 20 420 44T820 40T1200 46V60H0z" fill="var(--grass)"/></svg>
+</header>
+<main>
+  <div class="banner" id="banner" role="status"></div>
+
+  <section class="view card" id="v-lapsed">
+    <h2>Kes täna mängib?</h2>
+    <p class="mut" id="kidsnote">Laen mängijaid…</p>
+    <div class="kids" id="kids"></div>
+    <form class="form" id="addform">
+      <h3>Uus mängija</h3>
+      <p class="mut">Kirjuta nimi ja vali oma värv.</p>
+      <input id="kname" maxlength="20" autocomplete="off" placeholder="Nimi" aria-label="Nimi">
+      <div class="cols" id="kcols" role="group" aria-label="Värv"></div>
+      <div class="row"><button class="btn" type="submit">Salvesta</button><button class="btn ghost" type="button" id="kcancel">Loobu</button></div>
+    </form>
+    <p class="setlink"><button class="btn ghost sm" data-go="seaded">Seaded (lapsevanemale)</button></p>
+  </section>
+
+  <section class="view card" id="v-seaded">
+    <h2>Seaded lapsevanemale</h2>
+    <p class="mut">Vastused salvestatakse sinu privaatsesse GitHubi hoidlasse, iga laps oma failidesse. Selleks on igas arvutis üks kord vaja GitHubi võtit (fine-grained token). Brauser jätab selle meelde.</p>
+    <form class="form on" id="ghform" autocomplete="off">
+      <label class="fl">Andmehoidla<input id="ghrepo" spellcheck="false" autocapitalize="off"></label>
+      <label class="fl">GitHubi võti<input id="ghtok" type="password" spellcheck="false" autocapitalize="off"></label>
+      <div class="row"><button class="btn" type="submit">Salvesta ja kontrolli</button><button class="btn ghost" type="button" id="ghdel">Eemalda võti</button></div>
+      <p class="mut" id="ghstat" role="status"></p>
+    </form>
+    <p class="mut" id="ghq"></p>
+    <div class="row"><button class="btn ghost sm" data-go="lapsed">Tagasi</button></div>
+  </section>
+
+  <section class="view card" id="v-mangi">
+    <div id="setup" class="setup">
+      <div class="setgrid">
+        <div>
+          <h2 id="hello">Tere!</h2>
+          <p class="mut">Vali, milliseid tabeleid harjutad. Uku küsib 20 tehet ja annab raskemaid sagedamini.</p>
+          <div class="tabs" id="tabs" role="group" aria-label="Tabelid"></div>
+          <button class="btn sun" id="start">Alusta!</button>
+        </div>
+        <div>
+          <h3>Selgeks õpitud</h3>
+          <div class="prog"><i id="progbar" style="width:0"></i></div>
+          <p class="mut" id="progtxt">0 / 100 tehet</p>
+          <div class="heat mini" id="minigrid"></div>
+          <div class="legend" id="leg1"></div>
+        </div>
+      </div>
+    </div>
+    <div id="game" class="game" hidden>
+      <div class="stage">
+        <div class="dots" id="dots"></div>
+        <div class="streak" id="streak" hidden></div>
+        <div class="say" id="say">Mis on vastus?</div>
+        <svg id="owl" viewBox="0 0 120 130" aria-hidden="true"><ellipse cx="60" cy="125" rx="36" ry="4" fill="#0d153022"/><g class="body"><path d="M28 32l6-20 14 12zM92 32l-6-20-14 12z" fill="#8a5b33"/><path d="M22 62q0-46 38-46t38 46v28q0 32-38 32T22 90z" fill="#9a6b3f"/><g class="wl"><path d="M24 64q-16 22 4 46q6-22 0-46z" fill="#7a5230"/></g><g class="wr"><path d="M96 64q16 22-4 46q-6-22 0-46z" fill="#7a5230"/></g><ellipse cx="60" cy="94" rx="24" ry="25" fill="#f3d9a8"/><path d="M48 86q4 4 8 0M64 86q4 4 8 0M54 99q4 4 8 0M46 108q4 4 8 0M62 108q4 4 8 0" stroke="#c9a36b" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="44" cy="50" r="17" fill="#fff"/><circle cx="76" cy="50" r="17" fill="#fff"/><circle cx="46" cy="52" r="8" fill="#1d2440"/><circle cx="74" cy="52" r="8" fill="#1d2440"/><circle cx="49" cy="49" r="3" fill="#fff"/><circle cx="77" cy="49" r="3" fill="#fff"/><path d="M54 64l6 10 6-10z" fill="#ffb02e"/><path d="M46 119l-4 6M50 119v6M54 119l4 6M66 119l-4 6M70 119v6M74 119l4 6" stroke="#ffb02e" stroke-width="3" stroke-linecap="round"/></g></svg>
+        <div class="q" id="q" aria-live="polite"><span id="qa">7</span><span>×</span><span id="qb">8</span><span>=</span><span class="ans" id="qv">&nbsp;</span></div>
+        <div class="fix" id="fix"></div>
+      </div>
+      <div class="side">
+        <div class="pad" id="pad"></div>
+        <button class="btn sun next" id="next" hidden>Edasi</button>
+        <button class="btn ghost" id="quit">Lõpeta voor</button>
+      </div>
+    </div>
+    <div id="summary" class="sum" hidden></div>
+  </section>
+
+  <section class="view card" id="v-kleebised">
+    <h2 id="albtitle">Kleebisealbum</h2>
+    <p class="mut">Iga 10 õiget vastust järjest annab uue kleebise. Iga 5 järjest toob konfetti!</p>
+    <div class="album" id="album"></div>
+  </section>
+
+  <section class="view card" id="v-statistika">
+    <h2>Õppimise statistika</h2>
+    <p class="mut">Vali laps. Andmed on GitHubi pilves, nii et näed siin kõigi arvutite vastuseid.</p>
+    <div class="who" id="who" role="group" aria-label="Laps"></div>
+    <div id="sbody"><p class="mut">Vali ülal laps, kelle statistikat vaadata.</p></div>
+  </section>
+</main>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle"><div class="card"><div id="mpic"></div><h2 id="mtitle">Uus kleebis!</h2><p id="mtext" class="mut"></p><button class="btn sun" id="mclose">Jätka</button></div></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COLORS=['#ff6b5b','#ffb02e','#4cb944','#2f9be0','#8a5cf6','#e85d9f','#14b8a6','#f97316'];
+const ROUND=20, GOOD_MS=5000;
+const pad2=n=>String(n).padStart(2,'0');
+const dayKey=(d=new Date())=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+const sec=ms=>(ms/1000).toFixed(1).replace('.',',')+' s';
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- kleebised ---------- */
+const RAYS=[0,45,90,135,180,225,270,315].map(a=>`<line x1="50" y1="12" x2="50" y2="22" transform="rotate(${a} 50 50)"/>`).join('');
+const PET=[0,60,120,180,240,300].map(a=>`<ellipse cx="50" cy="28" rx="10" ry="15" fill="#e85d9f" transform="rotate(${a} 50 44)"/>`).join('');
+const ARC=['#ff6b5b','#ffb02e','#ffc83d','#4cb944','#2f9be0','#8a5cf6'].map((c,i)=>`<path d="M${12+i*5} 68a${38-i*5} ${38-i*5} 0 0 1 ${76-i*10} 0" stroke="${c}" stroke-width="5" fill="none"/>`).join('');
+const FACE=(y)=>`<circle cx="43" cy="${y}" r="3" fill="#1d2440"/><circle cx="57" cy="${y}" r="3" fill="#1d2440"/><path d="M43 ${y+9}q7 6 14 0" stroke="#1d2440" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+const STK=[
+ ['Päike','#fff1c2',`<g stroke="#ffb02e" stroke-width="6" stroke-linecap="round">${RAYS}</g><circle cx="50" cy="50" r="22" fill="#ffc83d"/>${FACE(47)}`],
+ ['Täht','#dfe9ff',`<path d="M50 12l11 24 26 3-19 18 5 26-23-13-23 13 5-26-19-18 26-3z" fill="#ffc83d" stroke="#f59e0b" stroke-width="3" stroke-linejoin="round"/>${FACE(50)}`],
+ ['Rakett','#d9ecff',`<path d="M36 50l-12 16 14-2zM64 50l12 16-14-2z" fill="#ff6b5b"/><path d="M50 10c14 12 18 30 14 52H36c-4-22 0-40 14-52z" fill="#fff" stroke="#5d6688" stroke-width="3"/><circle cx="50" cy="36" r="8" fill="#2f9be0" stroke="#5d6688" stroke-width="3"/><path d="M41 62q9 28 18 0z" fill="#ffb02e"/><path d="M46 62q4 14 8 0z" fill="#ffc83d"/>`],
+ ['Kala','#d6f3ff',`<path d="M66 50l20-15v30z" fill="#ff6b5b"/><path d="M14 50q24-28 56 0-32 28-56 0z" fill="#ff8a3d"/><circle cx="29" cy="46" r="4" fill="#1d2440"/><path d="M42 37q7 13 0 26M53 39q6 11 0 22" stroke="#ffc83d" stroke-width="4" fill="none"/><circle cx="16" cy="28" r="3" fill="#7fcaf7"/><circle cx="10" cy="18" r="2" fill="#7fcaf7"/>`],
+ ['Kass','#ffe7f1',`<path d="M24 40l4-24 16 14h12l16-14 4 24v12c0 18-12 30-26 30S24 70 24 52z" fill="#a0a7b8"/><path d="M31 24l8 8M69 24l-8 8" stroke="#e85d9f" stroke-width="4"/><circle cx="40" cy="48" r="5" fill="#4cb944"/><circle cx="60" cy="48" r="5" fill="#4cb944"/><circle cx="40" cy="48" r="2" fill="#1d2440"/><circle cx="60" cy="48" r="2" fill="#1d2440"/><path d="M47 57h6l-3 4z" fill="#e85d9f"/><path d="M50 61q-4 6-9 4M50 61q4 6 9 4M18 55h14M18 61h14M68 55h14M68 61h14" stroke="#1d2440" stroke-width="2" fill="none"/>`],
+ ['Vikerkaar','#e3f4ff',`${ARC}<circle cx="16" cy="70" r="9" fill="#fff"/><circle cx="26" cy="72" r="8" fill="#fff"/><circle cx="74" cy="72" r="8" fill="#fff"/><circle cx="84" cy="70" r="9" fill="#fff"/>`],
+ ['Planeet','#1d2a5c',`<circle cx="18" cy="20" r="2.5" fill="#ffc83d"/><circle cx="82" cy="82" r="2" fill="#ffc83d"/><circle cx="80" cy="18" r="1.5" fill="#fff"/><circle cx="50" cy="50" r="24" fill="#8a5cf6"/><path d="M33 42q16 6 34-2M31 57q18 6 36-2" stroke="#b79cff" stroke-width="4" fill="none"/><ellipse cx="50" cy="52" rx="42" ry="10" fill="none" stroke="#ffc83d" stroke-width="5" transform="rotate(-15 50 50)"/>`],
+ ['Õhupall','#fff3d6',`<path d="M50 66q-8 10 2 18t-4 12" stroke="#5d6688" stroke-width="2" fill="none"/><ellipse cx="50" cy="40" rx="22" ry="26" fill="#ff6b5b"/><ellipse cx="42" cy="30" rx="5" ry="8" fill="#ffb3aa"/><path d="M45 67h10l-5-6z" fill="#ff6b5b"/>`],
+ ['Kroon','#fff1c2',`<path d="M18 70l-4-40 20 16 16-26 16 26 20-16-4 40z" fill="#ffc83d" stroke="#f59e0b" stroke-width="3" stroke-linejoin="round"/><rect x="18" y="68" width="64" height="11" rx="3" fill="#f59e0b"/><circle cx="50" cy="56" r="6" fill="#ff6b5b"/><circle cx="32" cy="60" r="4" fill="#2f9be0"/><circle cx="68" cy="60" r="4" fill="#4cb944"/>`],
+ ['Lill','#e7f8df',`<path d="M50 56v34M50 78q-14-10-20-2M50 72q12-10 20-4" stroke="#4cb944" stroke-width="5" fill="none" stroke-linecap="round"/>${PET}<circle cx="50" cy="44" r="10" fill="#ffc83d"/>`],
+ ['Vaal','#d6f3ff',`<path d="M40 30q0-12-8-14M40 30q0-12 8-14" stroke="#7fcaf7" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M18 54l-10-14v28z" fill="#2f9be0"/><path d="M14 56q0-26 38-26t36 26q0 18-36 18T14 56z" fill="#2f9be0"/><path d="M20 60q32 12 66 0q-4 14-34 14T20 60z" fill="#b8e4ff"/><circle cx="70" cy="48" r="4" fill="#1d2440"/>`],
+ ['Seen','#ffe9e3',`<path d="M38 50h24v24q0 8-12 8t-12-8z" fill="#fff4dc"/><path d="M14 52q0-32 36-32t36 32z" fill="#ff6b5b"/><circle cx="32" cy="40" r="5" fill="#fff"/><circle cx="54" cy="30" r="4" fill="#fff"/><circle cx="68" cy="44" r="5" fill="#fff"/><circle cx="45" cy="62" r="2" fill="#1d2440"/><circle cx="55" cy="62" r="2" fill="#1d2440"/>`]
+];
+const stkSvg=i=>`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="${STK[i][1]}"/>${STK[i][2]}</svg>`;
+
+/* ---------- heli ---------- */
+let AC=null, soundOn=LS.get('kt.sound',true);
+function tone(f,t0,d,type,vol){const t=AC.currentTime+t0,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.05);}
+const SND={ok:[[660,0,.15],[880,.1,.28]],bad:[[330,0,.25,'triangle'],[262,.2,.4,'triangle']],streak:[[523,0,.15],[659,.1,.15],[784,.2,.15],[1047,.3,.45]],sticker:[[523,0,.18,'square',.07],[523,.15,.1,'square',.07],[659,.27,.18,'square',.07],[784,.45,.18,'square',.07],[1047,.65,.7,'square',.07],[1319,.65,.7,'sine',.12]],tap:[[520,0,.06,'sine',.05]]};
+function play(n){if(!soundOn)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();for(const s of SND[n])tone(s[0],s[1],s[2],s[3]||'sine',s[4]||.2);}catch(e){}}
+function sndBtn(){const b=$('#snd');b.textContent=soundOn?'Heli sees':'Heli väljas';b.setAttribute('aria-pressed',soundOn);}
+
+/* ---------- konfetti ---------- */
+const cv=$('#fx'),cx=cv.getContext('2d');let parts=[],raf=0;
+const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function confetti(n){if(still())return;cv.width=innerWidth;cv.height=innerHeight;for(let i=0;i<n;i++)parts.push({x:innerWidth/2+(Math.random()-.5)*240,y:innerHeight*.4,vx:(Math.random()-.5)*14,vy:-Math.random()*13-5,r:Math.random()*7+5,c:COLORS[i%8],a:Math.random()*6,va:(Math.random()-.5)*.3,l:0});if(!raf)raf=requestAnimationFrame(step);}
+function step(){cx.clearRect(0,0,cv.width,cv.height);parts=parts.filter(p=>p.y<cv.height+30&&p.l<260);for(const p of parts){p.vy+=.32;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;p.l++;cx.save();cx.translate(p.x,p.y);cx.rotate(p.a);cx.fillStyle=p.c;cx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);cx.restore();}raf=parts.length?requestAnimationFrame(step):0;}
+
+/* ---------- salvestus: GitHubi hoidla (iga laps eraldi failides) + selle arvuti vahemälu ---------- */
+// Andmehoidlas: data/<lapse-id>/profiil.json ja data/<lapse-id>/<AAAA-KK>.json (vastused päevade kaupa).
+// Kõik salvestub kohe ka selle arvuti brauserisse; GitHubi saadetakse vooru lõpus, saatmata failid ootavad järjekorras.
+let mode='loading', kids=LS.get('kt.kids',[]), kidsLoaded=false;
+const days={}; // kidId -> {päev:[vastused]}
+const CFG=()=>Object.assign({repo:'anderolvik/korrutustabel-data',token:''},LS.get('kt.gh',{}));
+let shas=LS.get('kt.shas',{}), dirty=LS.get('kt.dirty',[]), branch=null, syncing=null, syncTimer=0, lastKidsLoad=0;
+const seen={}; // path -> sha, mis on juba selle lehe avamise ajal sisse loetud
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function banner(t){const b=$('#banner');b.textContent=t||'';b.classList.toggle('on',!!t);}
+function kidData(k){return{name:k.name,col:k.col,created:k.created,best:k.best||0,st:k.st||[],gold:k.gold||0};}
+const pPath=id=>'data/'+id+'/profiil.json', mPath=(id,m)=>'data/'+id+'/'+m+'.json';
+const getKid=id=>kids.find(k=>k.id===id);
+function markDirty(p){if(!dirty.includes(p)){dirty.push(p);LS.set('kt.dirty',dirty);}}
+function cacheDays(id){LS.set('kt.days.'+id,days[id]);}
+function localDays(id){return days[id]||(days[id]=LS.get('kt.days.'+id,{}));}
+function saveKid(k){const i=kids.findIndex(x=>x.id===k.id);if(i<0)kids.push(Object.assign({},k));else kids[i]=Object.assign(kids[i],k);LS.set('kt.kids',kids);markDirty(pPath(k.id));renderKids();return sync();}
+function saveDay(id,day){cacheDays(id);markDirty(mPath(id,day.slice(0,7)));later(45000);return Promise.resolve();}
+function later(ms){clearTimeout(syncTimer);syncTimer=setTimeout(sync,ms);}
+
+/* ühendamine: kunagi ei kustutata midagi, kahe arvuti andmed liidetakse */
+function mergeAns(a,b){const m=new Map();for(const r of a.concat(b))m.set(r.t+':'+r.a+'x'+r.b,r);return [...m.values()].sort((x,y)=>x.t-y.t);}
+function mergeMonth(o,rem){for(const d in rem)if(Array.isArray(rem[d]))o[d]=mergeAns(o[d]||[],rem[d]);}
+function mergeKid(id,r){let k=getKid(id);if(!k){kids.push(Object.assign({id},kidData(r)));return;}
+  k.best=Math.max(k.best||0,r.best||0);k.gold=Math.max(k.gold||0,r.gold||0);const st=(k.st||[]).slice();for(const s of r.st||[])if(!st.includes(s))st.push(s);k.st=st;
+  if(!k.name)k.name=r.name;if(k.col==null)k.col=r.col;if(!k.created)k.created=r.created;}
+const fmtMonth=o=>'{\n'+Object.keys(o).sort().map(d=>' '+JSON.stringify(d)+': [\n'+o[d].map(r=>'  '+JSON.stringify(r)).join(',\n')+'\n ]').join(',\n')+'\n}\n';
+
+/* GitHubi REST API */
+const enc=s=>{const b=new TextEncoder().encode(s);let x='';for(let i=0;i<b.length;i+=8192)x+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(x);};
+const dec=s=>new TextDecoder().decode(Uint8Array.from(atob(String(s).replace(/\s/g,'')),c=>c.charCodeAt(0)));
+async function gh(method,url,body,c){c=c||CFG();let r;
+  try{r=await fetch('https://api.github.com/repos/'+c.repo+url,{method,cache:'no-store',headers:Object.assign({Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json'},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});}
+  catch(e){const er=new Error('network');er.status=0;throw er;}
+  if(r.status===404&&method==='GET')return null;
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error(j.message||('HTTP '+r.status));e.status=r.status;throw e;}
+  return j;}
+async function ghBranch(){if(branch)return branch;const repo=await gh('GET','');if(!repo){const e=new Error('repo');e.status=404;throw e;}branch=repo.default_branch||'main';return branch;}
+async function ghTree(){await ghBranch();let t;try{t=await gh('GET','/git/trees/'+encodeURIComponent(branch)+'?recursive=1');}catch(e){if(e.status===409)return [];throw e;}
+  const list=(t&&t.tree||[]).filter(x=>x.type==='blob'&&x.path.startsWith('data/'));for(const x of list)if(!dirty.includes(x.path))shas[x.path]=x.sha;LS.set('kt.shas',shas);return list;}
+async function ghBlob(x){if(seen[x.path]===x.sha)return null;const b=await gh('GET','/git/blobs/'+x.sha);if(!b)return null;let d;try{d=JSON.parse(dec(b.content));}catch(e){return null;}seen[x.path]=x.sha;return d;}
+async function ghFile(p){const f=await gh('GET','/contents/'+p+'?ref='+encodeURIComponent(branch));if(!f)return null;let d=null;try{d=JSON.parse(dec(f.content));}catch(e){}return{sha:f.sha,data:d};}
+
+async function push(p){
+  const m=p.match(/^data\/([^/]+)\/(.+)\.json$/);if(!m)return;const id=m[1],isP=m[2]==='profiil';
+  await ghBranch();
+  for(let n=0;n<6;n++){
+    let body;
+    if(isP){const k=getKid(id);if(!k)return;body=JSON.stringify(kidData(k),null,1)+'\n';}
+    else{const o=localDays(id),sub={};for(const d in o)if(d.startsWith(m[2]))sub[d]=o[d];if(!Object.keys(sub).length)return;body=fmtMonth(sub);}
+    const who=(getKid(id)||{}).name||id;
+    try{const r=await gh('PUT','/contents/'+p,{message:(isP?'Profiil: ':'Vastused: ')+who+(isP?'':' '+m[2]),content:enc(body),sha:shas[p]||undefined,branch});
+      shas[p]=r.content.sha;seen[p]=r.content.sha;LS.set('kt.shas',shas);return;}
+    catch(e){if(e.status!==409&&e.status!==422)throw e;
+      // keegi teine salvestas vahepeal (teine arvuti): loe uus versioon, liida ja proovi uuesti
+      const f=await ghFile(p);
+      if(f){shas[p]=f.sha;if(f.data){if(isP){mergeKid(id,f.data);LS.set('kt.kids',kids);}else{mergeMonth(localDays(id),f.data);cacheDays(id);}}}else delete shas[p];
+      await sleep(300+Math.random()*900);}
+  }
+  throw new Error('conflict');
+}
+function sync(){
+  if(mode!=='gh')return Promise.resolve();
+  clearTimeout(syncTimer);
+  if(syncing)return syncing.then(()=>dirty.length&&sync());
+  const run=(async()=>{
+    await null;
+    try{while(dirty.length){const p=dirty[0];dirty=dirty.slice(1);LS.set('kt.dirty',dirty);
+        try{await push(p);}catch(e){markDirty(p);throw e;}}
+      if($('#banner').dataset.gh)setBanner('');}
+    catch(e){ghFail(e);}
+    finally{if(syncing===run)syncing=null;renderQueue();}
+  })();
+  syncing=run;return run;
+}
+function setBanner(t){banner(t);$('#banner').dataset.gh=t?'1':'';}
+function ghFail(e){console.warn(e);const s=e&&e.status;
+  if(s===401)setBanner('GitHubi võti ei kehti (võib-olla aegus). Lapsevanem: ava Seaded ja lisa uus võti. Vastused on selles arvutis alles.');
+  else if(s===403||s===404)setBanner('GitHubi võtmel pole õigust andmehoidlasse kirjutada. Lapsevanem: kontrolli Seadeid. Vastused on selles arvutis alles.');
+  else{setBanner('Pilve ei saanud praegu salvestada (kas internet on maas?). Vastused on selles arvutis alles ja saadetakse hiljem.');later(60000);}
+  renderQueue();}
+
+async function refreshKids(){
+  const list=await ghTree();
+  const ps=list.filter(x=>/^data\/[^/]+\/profiil\.json$/.test(x.path));
+  const got=await Promise.all(ps.map(ghBlob));
+  ps.forEach((x,i)=>{if(got[i])mergeKid(x.path.split('/')[1],got[i]);});
+  kids.sort((a,b)=>(a.created||0)-(b.created||0));LS.set('kt.kids',kids);lastKidsLoad=Date.now();
+}
+async function loadDays(id){
+  const o=localDays(id);
+  if(mode==='gh'){try{
+      const list=await ghTree();const ps=list.filter(x=>x.path.startsWith('data/'+id+'/')&&/\/\d{4}-\d{2}\.json$/.test(x.path));
+      const got=await Promise.all(ps.map(ghBlob));for(const d of got)if(d)mergeMonth(o,d);cacheDays(id);
+    }catch(e){ghFail(e);}}
+  return o;
+}
+async function initStore(){
+  const c=CFG();branch=null;
+  if(!c.token){mode='local';kidsLoaded=true;setBanner('Pilvesalvestus pole veel seadistatud, vastused jäävad ainult selle arvuti brauserisse. Lapsevanem: ava Seaded ja lisa GitHubi võti.');renderKids();renderChip();renderQueue();return;}
+  mode='gh';kidsLoaded=!!kids.length;renderKids();renderChip();
+  try{await refreshKids();setBanner('');}catch(e){ghFail(e);}
+  kidsLoaded=true;renderKids();renderChip();sync();
+}
+addEventListener('online',()=>sync());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')sync();});
+
+/* ---------- seaded ---------- */
+function renderQueue(){const q=$('#ghq');if(!q)return;q.textContent=mode!=='gh'?(dirty.length?'Selles arvutis on '+dirty.length+' faili, mis saadetakse pilve, kui võti on lisatud.':''):dirty.length?'Saatmata faile: '+dirty.length+'.':'Kõik vastused on pilves.';}
+function renderSettings(){const c=CFG();$('#ghrepo').value=c.repo;$('#ghtok').value='';$('#ghtok').placeholder=c.token?'Võti on salvestatud (…'+c.token.slice(-4)+')':'github_pat_…';$('#ghstat').textContent='';renderQueue();}
+$('#ghform').addEventListener('submit',async e=>{e.preventDefault();const old=CFG();
+  const c={repo:$('#ghrepo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/+$/,'')||old.repo,token:$('#ghtok').value.trim()||old.token};
+  if(!c.token){$('#ghstat').textContent='Kleebi võti lahtrisse.';$('#ghtok').focus();return;}
+  $('#ghstat').textContent='Kontrollin…';
+  try{const r=await gh('GET','',null,c);if(!r){$('#ghstat').textContent='Hoidlat "'+c.repo+'" ei leitud. Kontrolli nime ja seda, et võti lubab sellele hoidlale ligi.';return;}}
+  catch(err){$('#ghstat').textContent=err.status===401?'See võti ei kehti. Kopeeri see GitHubist uuesti.':err.status===0?'GitHubiga ei saanud ühendust. Kontrolli internetti.':'Viga: '+err.message;return;}
+  if(old.repo!==c.repo){shas={};LS.set('kt.shas',shas);}
+  LS.set('kt.gh',c);$('#ghstat').textContent='Ühendatud! Vastused salvestatakse hoidlasse '+c.repo+'.';$('#ghtok').value='';
+  await initStore();renderSettings();$('#ghstat').textContent='Ühendatud! Vastused salvestatakse hoidlasse '+c.repo+'.';});
+$('#ghdel').addEventListener('click',()=>{const c=CFG();c.token='';LS.set('kt.gh',c);initStore();renderSettings();$('#ghstat').textContent='Võti on sellest arvutist eemaldatud.';});
+
+/* ---------- statistika arvutus ---------- */
+function allOf(id){const o=days[id]||{};return Object.keys(o).sort().flatMap(k=>o[k]).sort((a,b)=>a.t-b.t);}
+function addFS(m,r){const k=r.a+'x'+r.b;const f=m[k]||(m[k]={a:r.a,b:r.b,n:0,wrong:0,sum:0,last:[]});f.n++;if(!r.ok)f.wrong++;f.sum+=r.ms;f.last.push(r);if(f.last.length>5)f.last.shift();}
+function buildFS(list){const m={};for(const r of list)addFS(m,r);return m;}
+function info(f){if(!f)return{st:'none'};const L=f.last,er=L.filter(x=>!x.ok).length/L.length,avg=L.reduce((s,x)=>s+x.ms,0)/L.length,l3=L.slice(-3);const mastered=l3.length>=3&&l3.every(x=>x.ok)&&l3.reduce((s,x)=>s+x.ms,0)/3<=GOOD_MS;return{st:mastered?'good':er>=.2?'err':avg>GOOD_MS?'slow':'learn',er,avg,mastered};}
+const ST={good:['Selge','var(--good)'],learn:['Õpib','var(--learn)'],slow:['Aeglane','var(--slow)'],err:['Vigu','var(--coral)'],none:['Proovimata','var(--none)']};
+function legend(){return Object.keys(ST).map(k=>`<span><i style="background:${ST[k][1]}"></i>${ST[k][0]}</span>`).join('');}
+function heat(fs,big,sel){let h='<span class="h">×</span>';for(let b=1;b<=10;b++)h+=`<span class="h">${b}</span>`;for(let a=1;a<=10;a++){h+=`<span class="h">${a}</span>`;for(let b=1;b<=10;b++){const f=fs[a+'x'+b],i=info(f);const tip=`${a} × ${b}: ${ST[i.st][0]}`+(f?`, ${f.n} korda, ${f.wrong} viga, viimaste keskmine ${sec(i.avg)}`:'');h+=big?`<button class="c ${i.st}" data-k="${a}x${b}" aria-pressed="${sel===a+'x'+b}" title="${tip}" aria-label="${tip}">${f?(i.avg/1000).toFixed(1).replace('.',','):''}</button>`:`<span class="c ${i.st}" title="${tip}"></span>`;}}return h;}
+const mastered=fs=>Object.values(fs).filter(f=>info(f).mastered).length;
+
+/* ---------- mängijad ---------- */
+let me=null, newCol=0;
+function avatar(k,size){return `<span class="av" style="background:${COLORS[(k.col||0)%8]}${size?';width:'+size+'px;height:'+size+'px':''}">${esc((k.name||'?').trim().charAt(0).toUpperCase())}</span>`;}
+function renderKids(){
+  $('#kidsnote').textContent=!kidsLoaded&&!kids.length?'Laen mängijaid…':kids.length?'Vajuta oma pildile.':'Siin pole veel kedagi. Lisa esimene mängija!';
+  $('#kids').innerHTML=kids.map(k=>`<button class="kid" data-kid="${esc(k.id)}">${avatar(k)}<b>${esc(k.name)}</b><span class="mut">${(k.st||[]).length} kleebist · parim seeria ${k.best||0}</span></button>`).join('')+`<button class="kid add" id="addkid">+ Lisa mängija</button>`;
+  if(me){const fresh=getKid(me.id);if(fresh)me=Object.assign({},fresh);}
+  if(view==='statistika')renderWho();
+}
+function renderChip(){$('#kidchip').innerHTML=me?avatar(me)+`<span>${esc(me.name)}</span>`:`<span class="av" style="background:#ffffff40">?</span><span>Vali mängija</span>`;}
+$('#kcols').innerHTML=COLORS.map((c,i)=>`<button type="button" data-c="${i}" style="background:${c}" aria-label="Värv ${i+1}" aria-pressed="${i===0}"></button>`).join('');
+$('#kcols').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;newCol=+b.dataset.c;for(const x of $('#kcols').children)x.setAttribute('aria-pressed',x===b);});
+$('#kids').addEventListener('click',async e=>{
+  if(e.target.closest('#addkid')){$('#addform').classList.add('on');$('#kname').focus();return;}
+  const b=e.target.closest('[data-kid]');if(!b)return;const k=getKid(b.dataset.kid);if(!k)return;
+  me=Object.assign({},k);LS.set('kt.last',me.id);renderChip();play('tap');
+  try{await loadDays(me.id);}catch(err){banner('Vastuste laadimine ebaõnnestus. Proovi uuesti.');return;}
+  go('mangi');
+});
+$('#kcancel').addEventListener('click',()=>$('#addform').classList.remove('on'));
+$('#addform').addEventListener('submit',async e=>{e.preventDefault();const name=$('#kname').value.trim();if(!name){$('#kname').focus();return;}
+  const id=(name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,20)||'laps')+'-'+Math.random().toString(36).slice(2,6);
+  const k={id,name,col:newCol,created:Date.now(),best:0,st:[],gold:0};
+  saveKid(k);$('#kname').value='';$('#addform').classList.remove('on');
+});
+
+/* ---------- mäng ---------- */
+let sel=LS.get('kt.sel',[1,2,3,4,5,6,7,8,9,10]), G=null, FS={};
+function renderSetup(){
+  if(!me)return;FS=buildFS(allOf(me.id));
+  $('#hello').textContent='Tere, '+me.name+'!';
+  $('#tabs').innerHTML=Array.from({length:10},(_,i)=>`<button data-t="${i+1}" aria-pressed="${sel.includes(i+1)}">${i+1}</button>`).join('')+`<button class="all" data-t="all" aria-pressed="${sel.length===10}">Kõik</button>`;
+  const m=mastered(FS);$('#progbar').style.width=m+'%';$('#progtxt').textContent=m+' / 100 tehet'+(m===100?'. Kogu tabel on selge!':'');
+  $('#minigrid').innerHTML=heat(FS,false);$('#leg1').innerHTML=legend();
+  $('#setup').hidden=false;$('#game').hidden=true;$('#summary').hidden=true;
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;play('tap');const t=b.dataset.t;
+  if(t==='all')sel=sel.length===10?[]:[1,2,3,4,5,6,7,8,9,10];else{const n=+t;sel=sel.includes(n)?sel.filter(x=>x!==n):[...sel,n].sort((a,b)=>a-b);}
+  LS.set('kt.sel',sel);renderSetup();});
+function pick(){
+  const c=[];let tot=0;
+  for(let a=1;a<=10;a++)for(let b=1;b<=10;b++){if(!sel.includes(a)&&!sel.includes(b))continue;const k=a+'x'+b;if(G&&G.last===k)continue;const f=FS[k];let w;
+    if(!f)w=3;else{const i=info(f);w=1+i.er*6+Math.max(0,(i.avg-3000)/1500);if(i.mastered)w*=.3;}c.push([a,b,w]);tot+=w;}
+  let r=Math.random()*tot;for(const x of c){r-=x[2];if(r<=0)return x;}return c[c.length-1];
+}
+$('#start').addEventListener('click',()=>{if(!sel.length){sel=[1,2,3,4,5,6,7,8,9,10];LS.set('kt.sel',sel);}play('tap');
+  G={i:0,res:[],streak:0,best:0,input:'',lock:false,last:null,q:null,t0:0,newSt:[]};
+  $('#setup').hidden=true;$('#summary').hidden=true;$('#game').hidden=false;nextQ();});
+$('#pad').innerHTML=[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}">${n}</button>`).join('')+`<button class="del" data-n="del" aria-label="Kustuta">⌫</button><button data-n="0">0</button><button class="go" data-n="ok">OK</button>`;
+function owl(c){const o=$('#owl');o.classList.remove('happy','sad','party');void o.getBoundingClientRect();if(c)o.classList.add(c);}
+function dots(){$('#dots').innerHTML=Array.from({length:ROUND},(_,i)=>`<i class="${G.res[i]===1?'ok':G.res[i]===0?'bad':i===G.i?'now':''}"></i>`).join('');
+  const s=$('#streak');s.hidden=G.streak<2;s.textContent='Seeria '+G.streak;}
+function nextQ(){
+  if(G.i>=ROUND)return endRound();
+  const [a,b]=pick();G.q={a,b};G.last=a+'x'+b;G.input='';G.lock=false;
+  $('#qa').textContent=a;$('#qb').textContent=b;$('#qv').innerHTML='&nbsp;';$('#q').className='q';$('#fix').textContent='';
+  $('#next').hidden=true;$('#say').textContent=['Mis on vastus?','Proovi seda!','Mõtle rahulikult.','Sa saad hakkama!'][Math.floor(Math.random()*4)];
+  dots();G.t0=performance.now();
+}
+function typeKey(n){if(!G||$('#game').hidden)return;
+  if(G.lock){if(n==='ok'&&!$('#next').hidden)$('#next').click();return;}
+  if(n==='del')G.input=G.input.slice(0,-1);else if(n==='ok')return submit();else if(G.input.length<3)G.input+=n;
+  $('#qv').innerHTML=G.input?esc(G.input):'&nbsp;';}
+$('#pad').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b){if(b.dataset.n!=='ok')play('tap');typeKey(b.dataset.n);}});
+addEventListener('keydown',e=>{if($('#modal').classList.contains('on')){if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();closeModal();}return;}
+  if(view!=='mangi'||!G||$('#game').hidden)return;if(/^[0-9]$/.test(e.key))typeKey(e.key);else if(e.key==='Backspace'){e.preventDefault();typeKey('del');}else if(e.key==='Enter'){e.preventDefault();typeKey('ok');}});
+function submit(){
+  if(!G.input)return;const ms=Math.round(performance.now()-G.t0),v=+G.input,{a,b}=G.q,ok=v===a*b;G.lock=true;
+  const r={a,b,v,ok:ok?1:0,ms,t:Date.now()},day=dayKey();const D=days[me.id]||(days[me.id]={});(D[day]=D[day]||[]).push(r);saveDay(me.id,day);addFS(FS,r);
+  G.res[G.i]=ok?1:0;G.i++;
+  if(ok){G.streak++;G.best=Math.max(G.best,G.streak);$('#q').className='q ok';play('ok');owl('happy');
+    $('#say').textContent=['Tubli!','Õige!','Super!','Väga hea!','Täpselt!','Vau!'][Math.floor(Math.random()*6)]+(ms<3000?' Ja kiiresti!':'');
+    dots();
+    if(G.streak%10===0){setTimeout(()=>reward(),500);return;}
+    if(G.streak%5===0){play('streak');confetti(140);owl('party');$('#say').textContent=G.streak+' õiget järjest! Hurraa!';setTimeout(nextQ,1600);return;}
+    setTimeout(nextQ,850);
+  }else{G.streak=0;$('#q').className='q bad';play('bad');owl('sad');$('#say').textContent='Peaaegu! Vaata õiget vastust.';
+    $('#fix').textContent=`${a} × ${b} = ${a*b}`;$('#next').hidden=false;$('#next').focus();dots();}
+}
+$('#next').addEventListener('click',()=>{if(G&&G.lock)nextQ();});
+function reward(){
+  const st=me.st||[];const idx=STK.findIndex((_,i)=>!st.includes(i));let title,text,pic;
+  if(idx>=0){me.st=[...st,idx];G.newSt.push(idx);title='Uus kleebis: '+STK[idx][0]+'!';text=G.streak+' õiget järjest. See kleebis on nüüd sinu albumis.';pic=stkSvg(idx);}
+  else{me.gold=(me.gold||0)+1;title='Kuldmedal!';text='Kõik kleebised on juba käes. Said kuldmedali nr '+me.gold+'.';pic=`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M34 6h12l4 30h-12zM66 6H54l-4 30h12z" fill="#2f9be0"/><circle cx="50" cy="62" r="30" fill="#ffc83d" stroke="#f59e0b" stroke-width="5"/><path d="M50 44l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#fff6c8"/></svg>`;}
+  me.best=Math.max(me.best||0,G.best);saveKid(me);
+  play('sticker');confetti(220);owl('party');
+  $('#mpic').innerHTML=pic;$('#mtitle').textContent=title;$('#mtext').textContent=text;$('#modal').classList.add('on');$('#mclose').focus();
+}
+function closeModal(){if(!$('#modal').classList.contains('on'))return;$('#modal').classList.remove('on');if(G&&G.lock&&!$('#game').hidden)nextQ();}
+$('#mclose').addEventListener('click',closeModal);
+function endRound(){
+  const n=G.res.filter(x=>x===1).length,ms=allOf(me.id).slice(-G.res.length);const avg=ms.reduce((s,r)=>s+r.ms,0)/Math.max(1,ms.length);
+  if(G.best>(me.best||0)){me.best=G.best;saveKid(me);}
+  const msg=n===ROUND?'Kõik õiged! Sa oled korrutamise meister!':n>=16?'Väga tubli voor!':n>=10?'Hea töö, harjutame edasi!':'Iga voor teeb sind tugevamaks!';
+  if(n>=16){confetti(180);play('streak');}
+  $('#summary').innerHTML=`<h2>${msg}</h2><div class="nums"><div><b>${n}/${G.res.length}</b>õiget</div><div><b>${sec(avg)}</b>keskmine aeg</div><div><b>${G.best}</b>pikim seeria</div></div>`+(G.newSt.length?`<p>Uued kleebised: ${G.newSt.map(i=>esc(STK[i][0])).join(', ')}</p>`:'')+`<div class="row" style="justify-content:center"><button class="btn sun" id="again">Uus voor</button><button class="btn ghost" data-go="kleebised">Vaata kleebiseid</button></div>`;
+  sync();$('#game').hidden=true;$('#summary').hidden=false;G=null;$('#again').focus();
+}
+$('#summary').addEventListener('click',e=>{if(e.target.closest('#again')){renderSetup();$('#start').click();}});
+$('#quit').addEventListener('click',()=>{if(G&&G.res.length)endRound();else{G=null;renderSetup();}});
+
+/* ---------- album ---------- */
+function renderAlbum(){const st=me.st||[];$('#albtitle').textContent=me.name+' kleebisealbum ('+st.length+'/'+STK.length+')';
+  $('#album').innerHTML=STK.map((s,i)=>`<div class="stk ${st.includes(i)?'':'lock'}">${stkSvg(i)}<span>${st.includes(i)?esc(s[0]):'Veel peidus'}</span></div>`).join('')+(me.gold?`<div class="stk"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#fff1c2"/><circle cx="50" cy="54" r="28" fill="#ffc83d" stroke="#f59e0b" stroke-width="5"/><text x="50" y="64" text-anchor="middle" font-size="28" font-weight="800" fill="#7a5200">${me.gold}</text></svg><span>Kuldmedalid</span></div>`:'');}
+
+/* ---------- statistika ---------- */
+let sKid=null, sCell=null;
+function renderWho(){$('#who').innerHTML=kids.map(k=>`<button data-s="${esc(k.id)}" aria-pressed="${sKid===k.id}">${avatar(k,32)}${esc(k.name)}</button>`).join('')||'<span class="mut">Mängijaid pole veel.</span>';}
+$('#who').addEventListener('click',async e=>{const b=e.target.closest('[data-s]');if(!b)return;sKid=b.dataset.s;sCell=null;F={d:'',a:'',b:'',w:false,n:100};renderWho();$('#sbody').innerHTML='<p class="mut">Laen vastuseid…</p>';
+  try{await loadDays(sKid);}catch(err){$('#sbody').innerHTML='<p class="mut">Vastuste laadimine ebaõnnestus.</p>';return;}renderStats();});
+let F={d:'',a:'',b:'',w:false,n:100};
+function filtered(){return allOf(sKid).filter(r=>(!F.d||dayKey(new Date(r.t))===F.d)&&(!F.a||r.a==F.a)&&(!F.b||r.b==F.b)&&(!F.w||!r.ok)).reverse();}
+function renderAll(){const R=filtered();$('#fcount').textContent=R.length+' vastust'+(R.length?', neist '+R.filter(r=>!r.ok).length+' valet':'');
+  $('#allrows').innerHTML=R.slice(0,F.n).map(r=>`<tr><td>${fmtT(r.t)}</td><td>${r.a} × ${r.b}</td><td class="n ${r.ok?'yes':'no'}">${+r.v}</td><td class="n">${r.ok?'jah':(r.a*r.b)}</td><td class="n">${sec(r.ms)}</td></tr>`).join('')||'<tr><td colspan="5" class="mut">Nende filtritega vastuseid pole.</td></tr>';
+  $('#more').hidden=R.length<=F.n;$('#more').textContent='Näita rohkem ('+(R.length-F.n)+' veel)';}
+function csvText(){const k=getKid(sKid);const q=v=>'"'+String(v).replace(/"/g,'""')+'"';return ['laps;kuupäev;kellaaeg;a;b;tehe;vastus;õige vastus;õige;aeg (s)'].concat(filtered().reverse().map(r=>{const d=new Date(r.t);return [q(k?k.name:''),dayKey(d),pad2(d.getHours())+':'+pad2(d.getMinutes())+':'+pad2(d.getSeconds()),r.a,r.b,q(r.a+' × '+r.b),+r.v,r.a*r.b,r.ok?'jah':'ei',(r.ms/1000).toFixed(2).replace('.',',')].join(';');})).join('\n');}
+function fmtT(t){const d=new Date(t);return pad2(d.getDate())+'.'+pad2(d.getMonth()+1)+' '+pad2(d.getHours())+':'+pad2(d.getMinutes());}
+function renderStats(){
+  const k=getKid(sKid);if(!k)return;const L=allOf(sKid),fs=buildFS(L);
+  if(!L.length){$('#sbody').innerHTML=`<p class="mut">${esc(k.name)} pole veel ühtegi tehet lahendanud.</p>`;return;}
+  const ok=L.filter(r=>r.ok).length,avg=L.reduce((s,r)=>s+r.ms,0)/L.length,ndays=Object.keys(days[sKid]).filter(d=>days[sKid][d].length).length;
+  const hard=Object.values(fs).map(f=>({f,i:info(f)})).filter(x=>!x.i.mastered).map(x=>Object.assign(x,{s:x.i.er*2+x.i.avg/5000})).sort((a,b)=>b.s-a.s).slice(0,8);
+  const today=new Date();const dk=[];for(let i=13;i>=0;i--){const d=new Date(today.getFullYear(),today.getMonth(),today.getDate()-i);dk.push([dayKey(d),pad2(d.getDate())+'.'+pad2(d.getMonth()+1)]);}
+  const dd=dk.map(([key,lab])=>{const a=days[sKid][key]||[];return{lab,n:a.length,ok:a.filter(r=>r.ok).length,ms:a.reduce((s,r)=>s+r.ms,0)};});const mx=Math.max(1,...dd.map(d=>d.n));
+  $('#sbody').innerHTML=`<div class="figs"><div><b>${mastered(fs)}/100</b>tehet selge</div><div><b>${Math.round(ok/L.length*100)}%</b>õigeid vastuseid</div><div><b>${sec(avg)}</b>keskmine aeg</div><div><b>${L.length}</b>vastust ${ndays} päeval</div><div><b>${k.best||0}</b>parim seeria</div></div>
+  <div class="sgrid"><div><h3>Kõik tehted</h3><p class="mut" style="margin:4px 0 10px">Rida on esimene arv, veerg teine. Number lahtris on viimase kuni 5 vastuse keskmine aeg sekundites. Selge tähendab: viimased 3 korda õige ja keskmiselt alla 5 sekundi.</p><div class="heat" id="bigheat">${heat(fs,true,sCell)}</div><div class="legend">${legend()}</div><div class="detail" id="detail">Vajuta lahtrile, et näha selle tehte vastuseid.</div></div>
+  <div><h3>Kõige raskemad tehted</h3><ul class="hard">${hard.length?hard.map(x=>`<li><b>${x.f.a} × ${x.f.b}</b><span class="${x.i.er?'no':''}">${x.f.wrong} viga / ${x.f.n}</span><span>${sec(x.i.avg)}</span></li>`).join(''):'<li>Kõik proovitud tehted on selged!</li>'}</ul>
+  <h3>Viimased 14 päeva</h3><div class="days">${dd.map(d=>`<div class="d"><span>${d.lab}</span><div class="bar2"><i style="width:${d.n/mx*100}%;opacity:.35"></i><em>${d.n?d.n+' vastust · '+Math.round(d.ok/d.n*100)+'% · '+sec(d.ms/d.n):'–'}</em></div></div>`).join('')}</div></div></div>
+  <h3 style="margin-top:26px" id="kogu">Kõik andmed</h3><p class="mut" style="margin:4px 0 12px">Iga salvestatud vastus. Filtreeri ja kopeeri CSV-na, et kleepida Excelisse või Google Sheetsi.</p>
+  <div class="filt row"><label>Päev <select id="fD"><option value="">Kõik päevad</option>${Object.keys(days[sKid]).filter(d=>days[sKid][d].length).sort().reverse().map(d=>`<option value="${esc(d)}" ${F.d===d?'selected':''}>${esc(d.split('-').reverse().join('.'))}</option>`).join('')}</select></label>
+  <label>Tehe <select id="fA"><option value="">Kõik</option>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option ${F.a==n?'selected':''}>${n}</option>`).join('')}</select> × <select id="fB" aria-label="Teine arv"><option value="">Kõik</option>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option ${F.b==n?'selected':''}>${n}</option>`).join('')}</select></label>
+  <label class="chk"><input type="checkbox" id="fW" ${F.w?'checked':''}> Ainult valed</label>
+  <button class="btn ghost sm" id="csv">Kopeeri CSV</button></div>
+  <p class="mut" id="fcount" style="margin:10px 0 6px"></p><textarea id="csvbox" hidden readonly aria-label="CSV andmed"></textarea>
+  <div class="scroll"><table><thead><tr><th>Aeg</th><th>Tehe</th><th class="n">Vastus</th><th class="n">Õige</th><th class="n">Kulus</th></tr></thead><tbody id="allrows"></tbody></table></div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn ghost sm" id="more" hidden>Näita rohkem</button></div>`;
+  renderAll();
+  if(sCell)showCell(sCell,L);
+}
+function showCell(key,L){const [a,b]=key.split('x').map(Number);const rs=(L||allOf(sKid)).filter(r=>r.a===a&&r.b===b);
+  $('#detail').innerHTML=rs.length?`<b>${a} × ${b} = ${a*b}</b>: ${rs.length} korda, ${rs.filter(r=>!r.ok).length} viga. Viimased: `+rs.slice(-8).map(r=>`<span class="${r.ok?'yes':'no'}">${+r.v}</span> (${sec(r.ms)})`).join(', '):`<b>${a} × ${b}</b>: seda tehet pole veel küsitud.`;}
+$('#sbody').addEventListener('click',e=>{const c=e.target.closest('#bigheat [data-k]');if(!c)return;sCell=c.dataset.k;for(const x of document.querySelectorAll('#bigheat [data-k]'))x.setAttribute('aria-pressed',x===c);showCell(sCell);const [a,b]=sCell.split('x');F.a=a;F.b=b;F.n=100;$('#fA').value=a;$('#fB').value=b;renderAll();});
+
+$('#sbody').addEventListener('change',e=>{const id=e.target.id;if(!['fD','fA','fB','fW'].includes(id))return;F.d=$('#fD').value;F.a=$('#fA').value;F.b=$('#fB').value;F.w=$('#fW').checked;F.n=100;$('#csvbox').hidden=true;renderAll();});
+$('#sbody').addEventListener('click',async e=>{if(e.target.closest('#more')){F.n+=200;renderAll();return;}
+  if(e.target.closest('#csv')){const t=csvText(),b=$('#csv');try{await navigator.clipboard.writeText(t);b.textContent='Kopeeritud!';setTimeout(()=>b.textContent='Kopeeri CSV',2000);}catch(err){const x=$('#csvbox');x.value=t;x.hidden=false;x.focus();x.select();b.textContent='Vajuta Ctrl+C';}}});
+/* ---------- vaated ---------- */
+const VIEWS=['lapsed','mangi','kleebised','statistika','seaded'];let view='lapsed';
+function go(v){location.hash=v;if(location.hash.slice(1)===v)route();}
+function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v='lapsed';if((v==='mangi'||v==='kleebised')&&(!me||!days[me.id]))v='lapsed';
+  if(view==='mangi'&&v!=='mangi')G=null;view=v;
+  for(const s of VIEWS)$('#v-'+s).classList.toggle('on',s===v);
+  for(const b of document.querySelectorAll('.nav [data-go]'))b.setAttribute('aria-current',b.dataset.go===v);
+  if(v==='lapsed')renderKids();if(v==='mangi'&&!G)renderSetup();if(v==='kleebised')renderAlbum();if(v==='seaded')renderSettings();
+  if(v==='lapsed'&&mode==='gh'&&Date.now()-lastKidsLoad>20000)refreshKids().then(()=>{renderKids();renderChip();}).catch(()=>{});
+  if(v==='statistika'){if(!sKid&&me)sKid=me.id;renderWho();if(sKid&&days[sKid])renderStats();else if(sKid)$('#who [aria-pressed=true]')?.click();}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go);});
+$('#kidchip').addEventListener('click',()=>go('lapsed'));
+$('#snd').addEventListener('click',()=>{soundOn=!soundOn;LS.set('kt.sound',soundOn);sndBtn();play('tap');});
+addEventListener('hashchange',route);
+sndBtn();route();initStore();
+}
+</script>
+</body>
+</html>
